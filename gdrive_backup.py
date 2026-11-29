@@ -19,6 +19,7 @@ from googleapiclient.http import MediaFileUpload
 SCOPES = ['https://www.googleapis.com/auth/drive']
 BACKUP_FOLDER_NAME = 'FCN_Backup'
 KEEP_DAYS = 30
+LAST_ERROR = ''  # 最近一次備份失敗原因（給手動備份頁面顯示）
 
 BASE_DIR = os.path.dirname(__file__)
 OAUTH_CREDS_FILE = os.path.join(BASE_DIR, 'oauth_credentials.json')
@@ -156,13 +157,16 @@ def _cleanup_old_backups(service, folder_id):
 
 def backup_to_drive(app):
     """主函式：匯出資料庫 → 上傳 Google Drive → 清理舊備份"""
+    global LAST_ERROR
+    LAST_ERROR = ''
     try:
         creds = _get_credentials()
         service = build('drive', 'v3', credentials=creds)
 
         folder_id = _find_folder(service)
         if not folder_id:
-            app.logger.error('Google Drive 找不到 FCN_Backup 資料夾')
+            LAST_ERROR = 'Google Drive 找不到 FCN_Backup 資料夾'
+            app.logger.error(LAST_ERROR)
             return False
 
         # 匯出資料
@@ -194,5 +198,6 @@ def backup_to_drive(app):
         return True
 
     except Exception as e:
-        app.logger.error(f'Google Drive 備份失敗: {e}')
+        LAST_ERROR = f'{type(e).__name__}: {e}'
+        app.logger.error(f'Google Drive 備份失敗: {LAST_ERROR}')
         return False

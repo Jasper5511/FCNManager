@@ -1127,12 +1127,12 @@ def fetch_prices():
 @login_required
 def backup_drive():
     try:
-        from gdrive_backup import backup_to_drive
-        result = backup_to_drive(app)
+        import gdrive_backup
+        result = gdrive_backup.backup_to_drive(app)
         if result:
             flash('資料庫已成功備份到 Google Drive', 'success')
         else:
-            flash('備份失敗，請檢查 Google Drive 設定', 'danger')
+            flash(f'備份失敗，原因：{gdrive_backup.LAST_ERROR or "未知"}', 'danger')
     except Exception as e:
         flash(f'備份失敗: {e}', 'danger')
     return redirect(url_for('dashboard'))
