@@ -480,6 +480,22 @@ def health():
     return 'ok', 200
 
 
+# ── 手機 APP（PWA）────────────────────────────────────────────────────────────
+@app.route('/sw.js')
+def service_worker():
+    resp = app.send_static_file('sw.js')
+    resp.headers['Content-Type'] = 'application/javascript'
+    resp.headers['Cache-Control'] = 'no-cache'
+    return resp
+
+
+@app.route('/manifest.webmanifest')
+def web_manifest():
+    resp = app.send_static_file('manifest.webmanifest')
+    resp.headers['Content-Type'] = 'application/manifest+json'
+    return resp
+
+
 @app.route('/debug/prices')
 def debug_prices():
     """診斷用：測試各報價來源在 Render 上是否能正常運作"""
