@@ -62,13 +62,23 @@ def _fetch_from_db(tickers):
         if not has_app_context():
             return {}, None
         from models import Underlying
+        from datetime import timedelta
+        # 只接受 7 天內更新過的價格；同一標的有多筆（含已到期商品）時取最新那筆，
+        # 避免抓到到期商品殘留的舊價（例如拆股前價格）
+        cutoff = date.today() - timedelta(days=7)
         prices = {}
         price_date = None
         for t in tickers:
-            u = Underlying.query.filter_by(ticker=t).first()
-            if u and u.latest_price:
+            u = (Underlying.query
+                 .filter(Underlying.ticker == t,
+                         Underlying.latest_price.isnot(None),
+                         Underlying.price_date.isnot(None),
+                         Underlying.price_date >= cutoff)
+                 .order_by(Underlying.price_date.desc())
+                 .first())
+            if u:
                 prices[t] = u.latest_price
-                if u.price_date:
+                if price_date is None or u.price_date > price_date:
                     price_date = u.price_date
         return prices, price_date
     except Exception as e:
